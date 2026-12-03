@@ -91,3 +91,12 @@ bash smart/loadtest.sh           # навантажувальне випробу
 python smart/plot.py             # results/latency.png
 python tools/make_lab3_docs.py   # формує docs/telemetry.md, docs/deployment.md, ADR-0005, ADR-0006
 ```
+
+## Лабораторна робота 4: інтелектуальна периферійна аналітика та підсумкова архітектура
+
+- `ai/detect.py` — SSD-MobileNet v1 (ONNX Runtime), класифікація класу COCO `person`; `ai/quantize.py` створює int8 QDQ; `ai/bench.py` порівнює edge/server; `ai/accuracy.py` і `ai/summary.py` формують точність та placement.
+- `pipeline/pipeline.py` виконує детекцію з частотою 2 Гц, накладає рамки й записує `results/people.csv`; вихідна модель зберігається поза Git.
+- `results/inference.csv`, `labels.csv`, `accuracy.csv`, `placement.csv` — результати ЛР4; вимірювання виконуються локально, вони залежать від ПК.
+- `docs/inference.md`, `docs/adr/0007-edge-inference-ssd-mobilenet.md`, `docs/architecture.md` — звіт заняття 1, рішення та підсумковий опис ЛР1–ЛР4.
+
+Повна інструкція для Windows + VS Code + Git Bash: [`LAB4_GUIDE.md`](LAB4_GUIDE.md). Автоматичний запуск: двічі клацнути `run_lab4.bat` або виконати його з Git Bash.
