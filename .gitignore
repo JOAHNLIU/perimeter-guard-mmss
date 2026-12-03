@@ -10,3 +10,7 @@ __pycache__/
 ПІДГОТОВКА_ДО_ЗАХИСТУ.md
 ІНСТРУКЦІЯ_ЛР3.md
 Zvit_LR3_PerimeterGuard.docx
+
+# ЛР4: зовнішня модель і приватні кадри
+ai/models/*.onnx
+data/eval/

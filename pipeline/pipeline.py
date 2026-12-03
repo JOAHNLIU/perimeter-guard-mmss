@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import time
+import sys
 from pathlib import Path
 
 import cv2
@@ -20,6 +21,15 @@ SRC = Path("data/source.mp4")
 REF = Path("data/reference.mkv")  # еталон: перетворені кадри без втрат
 OUT = Path("data/out")
 CSV_FILE = Path("results/encoding.csv")
+PEOPLE_CSV = Path("results/people.csv")
+
+# ЛР4: інференс SSD-MobileNet v1 виконується на кожному півсекундному інтервалі.
+sys.path.insert(0, str(Path("ai").resolve()))
+from detect import Detector  # noqa: E402
+MODEL, THREADS = "float32", 1
+ANALYSIS_FPS = 2
+DETECTOR = Detector(MODEL, THREADS)
+AI_STATE = {"boxes": [], "rows": [], "next_t": 0.0}
 
 # Параметри перетворення (нефункційні вимоги ЛР 1: периметр, 10-15 кадр/с)
 WIDTH, HEIGHT, FPS = 1280, 720, 15
@@ -44,15 +54,22 @@ VARIANTS = [
 
 
 def process(frame, t):
-    """Перетворення одного кадру. У ЛР 4 сюди підключається модель ONNX."""
+    """Маскує приватну зону, додає час і результат ONNX-детекції."""
     h, w = frame.shape[:2]
     x1, y1 = int(PRIVATE_ZONE[0] * w), int(PRIVATE_ZONE[1] * h)
     x2, y2 = int(PRIVATE_ZONE[2] * w), int(PRIVATE_ZONE[3] * h)
-    # маскування приватної зони: суцільна заливка, відновити зміст неможливо
-    cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 0), -1)
-    # мітка часу запису; вбудовані шрифти OpenCV — лише латиниця
-    cv2.putText(frame, f"{t:6.2f} s", (20, 50), cv2.FONT_HERSHEY_SIMPLEX,
-                1.2, (255, 255, 255), 2, cv2.LINE_AA)
+    # Важливо: приватну зону маскуємо ДО інференсу, а не лише на вихідному відео.
+    cv2.rectangle(frame, (x1,y1), (x2,y2), (0,0,0), -1)
+    if t + 1e-6 >= AI_STATE["next_t"]:
+        tick = time.perf_counter()
+        AI_STATE["boxes"] = DETECTOR(frame)
+        elapsed = (time.perf_counter() - tick) * 1000
+        AI_STATE["rows"].append((f"{t:.2f}", len(AI_STATE["boxes"]), round(elapsed, 2)))
+        AI_STATE["next_t"] += 1.0 / ANALYSIS_FPS
+    for y0, x0, y1b, x1b in AI_STATE["boxes"]:
+        cv2.rectangle(frame, (int(x0*w), int(y0*h)), (int(x1b*w), int(y1b*h)), (0,255,0), 2)
+    cv2.putText(frame, f"{t:6.2f}s people: {len(AI_STATE['boxes'])}",
+                (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255,255,255), 2, cv2.LINE_AA)
     return frame
 
 
@@ -126,7 +143,12 @@ def quality(out):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     CSV_FILE.parent.mkdir(parents=True, exist_ok=True)
+    AI_STATE["boxes"], AI_STATE["rows"], AI_STATE["next_t"] = [], [], 0.0
     frames = transform()
+    with PEOPLE_CSV.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["t_s", "people", "frame_ms"])
+        writer.writerows(AI_STATE["rows"])
     duration = frames / FPS
     raw_kbps = WIDTH * HEIGHT * FPS * DEPTH / 1000
     print(f"Еталон: {frames} кадрів, {duration:.1f} с, "
