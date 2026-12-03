@@ -60,6 +60,7 @@ done
 ```bash
 python ai/accuracy.py
 python ai/summary.py
+python tools/finalize_lab4.py
 python tools/make_lab4_report.py
 ```
 

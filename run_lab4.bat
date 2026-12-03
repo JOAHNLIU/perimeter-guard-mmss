@@ -26,6 +26,7 @@ for %%I in (1 2 3) do (
 )
 python ai\accuracy.py || exit /b 1
 python ai\summary.py || exit /b 1
+python tools\finalize_lab4.py || exit /b 1
 python tools\make_lab4_report.py || exit /b 1
 echo.
 echo === Lab 4 completed. Review results\ and docs\ ===
