@@ -18,7 +18,7 @@ md += ['','Обмеження: вибірка складається з 30 ка�
 for r in place:md.append(f"| {r['variant']} | {float(r['acc']):.3f} | {float(r['med_ms']):.2f} | {float(r['p95_ms']):.2f} | {float(r['mem_mb']):.1f} | {float(r['cpu']):.2f} | {r['dominated_by']} |")
 e=next((r for r in place if r['variant']=='edge_float32'),None);sv=next((r for r in place if r['variant']=='server_float32'),None)
 if e and sv:
- edge=float(e['med_ms']); server_stages=float(sv['med_ms'])-float(sv.get('net_ms',0) or 0); rtt=20; frame_kb=float(sv['frame_kb']); denom=edge-server_stages-rtt
+ edge=float(e['med_ms']); server_rows=[r for r in inf if r['place']=='server' and r['model']=='float32']; server_stages=sum(sum(float(r[k]) for k in ('pre_ms','model_ms','post_ms')) for r in server_rows)/len(server_rows); rtt=20; frame_kb=float(sv['frame_kb']); denom=edge-server_stages-rtt
  if denom>0: cstar=8*frame_kb*1000/(denom/1000)/1e6; ctext=f"За медіанами прогонів C* ≈ {cstar:.2f} Мбіт/с (S={frame_kb:.1f} кБ, RTT=20 мс)."
  else: ctext=f"За виміряними медіанами t_edge={edge:.2f} мс, t_server_compute≈{server_stages:.2f} мс і RTT=20 мс знаменник формули C* від’ємний: сервер не виграє за жодної пропускної здатності за цих параметрів."
 else:ctext='C* не обчислено: відсутні edge_float32 або server_float32.'
